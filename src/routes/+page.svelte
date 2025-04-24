@@ -1,27 +1,51 @@
 <script lang="ts">
+    import { goto } from '$app/navigation';
+
     let searchQuery = '';
-    let searchResults: Array<{name: string, description: string}> = [];
+    let searchResults: Array<{id: number, name: string, description: string}> = [];
     let currentPage = 1;
     const itemsPerPage = 5;
+    let isLoading = false;
+    let error = '';
+    const maxDescriptionLength = 500;
 
-    function handleSearch() {
+    async function handleSearch() {
         if (!searchQuery.trim()) return;
-        // TODO: Implement actual search logic
-        // Placeholder data for demonstration
-        searchResults = [
-            { name: 'Coffee', description: 'Hot brewed beverage' },
-            { name: 'Green Tea', description: 'Antioxidant-rich tea' },
-            { name: 'Pizza', description: 'Italian dish with cheese and toppings' },
-            { name: 'Sushi', description: 'Japanese rice and fish dish' },
-            { name: 'Burger', description: 'Sandwich with meat patty' },
-            { name: 'Salad', description: 'Fresh vegetables with dressing' }
-        ];
+        
+        isLoading = true;
+        error = '';
+        
+        try {
+            const response = await fetch(`http://localhost:3000/api/foods/search?q=${encodeURIComponent(searchQuery.trim())}`);
+            
+            if (!response.ok) {
+                throw new Error(`API request failed with status ${response.status}`);
+            }
+            
+            const result = await response.json();
+            searchResults = result.data || [];
+            
+            // Reset to first page when new search is performed
+            currentPage = 1;
+        } catch (err) {
+            console.error('Error fetching search results:', err);
+            error = 'Failed to fetch search results. Please try again.';
+            searchResults = [];
+        } finally {
+            isLoading = false;
+        }
     }
 
     function handleKeyPress(event: KeyboardEvent) {
         if (event.key === 'Enter') {
             handleSearch();
         }
+    }
+
+    // Helper function to truncate text
+    function truncateText(text: string, maxLength: number): string {
+        if (text.length <= maxLength) return text;
+        return text.substring(0, maxLength) + '...';
     }
 
     $: totalPages = Math.ceil(searchResults.length / itemsPerPage);
@@ -38,9 +62,12 @@
         if (currentPage > 1) currentPage--;
     }
 
-    function showDetails(item: {name: string, description: string}) {
-        // TODO: Implement details view
-        console.log('Showing details for:', item.name);
+    function showDetails(item: {id: number, name: string, description: string}) {
+        // Store the item details in localStorage for the details page to retrieve
+        localStorage.setItem(`food_item_${item.id}`, JSON.stringify(item));
+        
+        // Navigate to the details page with the item ID as parameter
+        goto(`/details/${item.id}`);
     }
 </script>
 
@@ -52,14 +79,25 @@
         placeholder="Search a food item e.g. coffee" 
         class="search-input" 
     />
-    <button class="search-button" on:click={handleSearch}>Search</button>
+    <button 
+        class="search-button" 
+        on:click={handleSearch}
+        disabled={!searchQuery.trim() || isLoading}
+    >
+        {isLoading ? 'Searching...' : 'Search'}
+    </button>
 </div>
+
+{#if error}
+    <div class="error-message">{error}</div>
+{/if}
 
 {#if searchResults.length > 0}
     <div class="results-container">
         <table>
             <thead>
                 <tr>
+                    <th>ID</th>
                     <th>Name</th>
                     <th>Description</th>
                     <th>Action</th>
@@ -68,8 +106,14 @@
             <tbody>
                 {#each displayedResults as item}
                     <tr>
+                        <td>{item.id}</td>
                         <td>{item.name}</td>
-                        <td>{item.description}</td>
+                        <td>
+                            {truncateText(item.description, maxDescriptionLength)}
+                            {#if item.description.length > maxDescriptionLength}
+                                <span class="truncated-indicator" title="Click Details to see full description">...</span>
+                            {/if}
+                        </td>
                         <td>
                             <button class="details-button" on:click={() => showDetails(item)}>
                                 Details
@@ -121,6 +165,11 @@
 
     .search-button:hover {
         background-color: #357abd;
+    }
+
+    .search-button:disabled {
+        background-color: #cccccc;
+        cursor: not-allowed;
     }
 
     .results-container {
@@ -181,5 +230,17 @@
 
     .page-button:not(:disabled):hover {
         background-color: #357abd;
+    }
+
+    .error-message {
+        color: red;
+        text-align: center;
+        margin: 10px 0;
+    }
+
+    .truncated-indicator {
+        color: #4a9eff;
+        font-weight: bold;
+        cursor: help;
     }
 </style>
