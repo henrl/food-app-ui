@@ -2,7 +2,7 @@
     import { goto } from '$app/navigation';
 
     let searchQuery = '';
-    let searchResults: Array<{id: number, name: string, description: string}> = [];
+    let searchResults: Array<{id: number, name: string, description: string | null}> = [];
     let currentPage = 1;
     const itemsPerPage = 5;
     let isLoading = false;
@@ -43,7 +43,8 @@
     }
 
     // Helper function to truncate text
-    function truncateText(text: string, maxLength: number): string {
+    function truncateText(text: string | null, maxLength: number): string {
+        if (!text) return '';
         if (text.length <= maxLength) return text;
         return text.substring(0, maxLength) + '...';
     }
@@ -62,7 +63,7 @@
         if (currentPage > 1) currentPage--;
     }
 
-    function showDetails(item: {id: number, name: string, description: string}) {
+    function showDetails(item: {id: number, name: string, description: string | null}) {
         // Store the item details in localStorage for the details page to retrieve
         localStorage.setItem(`food_item_${item.id}`, JSON.stringify(item));
         
@@ -110,7 +111,7 @@
                         <td>{item.name}</td>
                         <td>
                             {truncateText(item.description, maxDescriptionLength)}
-                            {#if item.description.length > maxDescriptionLength}
+                            {#if item.description && item.description.length > maxDescriptionLength}
                                 <span class="truncated-indicator" title="Click Details to see full description">...</span>
                             {/if}
                         </td>
@@ -137,6 +138,10 @@
 {/if}
 
 <style>
+    :global(*) {
+        font-family: Arial, sans-serif;
+    }
+
     .search-container {
         display: flex;
         justify-content: center;
