@@ -1,4 +1,9 @@
-# sv
+# Food App UI
+The UI frontend for the food app. Search for a food name in the search bar, and browse the search results for your selected food item. You can click a row to see the nutritional content of a food item.
+
+Vibe coded in the Svelte framework using Claude Sonnet 3.7.
+
+## Boilerplate Svelte documentation
 
 Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
 
